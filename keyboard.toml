@@ -65,7 +65,10 @@ unlock_keys = [[1, 3], [1, 4]]
 [storage]
 enabled = true
 clear_storage = false
-clear_layout = false
+# ⚠️ 一回限りのリセット用ビルド (masatomix/task#1048 Phase 2 toml-first 移行)
+# このビルドを焼いて 1 回起動すると Vial storage のレイアウトが keyboard.toml 既定に
+# リセットされる。起動確認後、必ず通常ビルド (clear_layout=false) を焼き直すこと。
+clear_layout = true
 
 [dependency]
 defmt_log = false
