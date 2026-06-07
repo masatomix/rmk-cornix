@@ -91,9 +91,9 @@ matrix_map = """
 name = "base"
 keys = """
 No          Q              W              E              R               T                        No          P                  O              I              U              No
-No          MT(A,LGui)     MT(S,LAlt)     MT(D,LCtrl)    MT(F,LShift)    LT(3,G)                  No          MT(Semicolon,RGui) MT(L,RAlt)     MT(K,RCtrl)    MT(J,RShift)   No
+No          MT(A,LGui,gui) MT(S,LAlt)     MT(D,LCtrl)    MT(F,LShift,shift_fast) LT(3,G)          No          MT(Semicolon,RGui,gui) MT(L,RAlt) MT(K,RCtrl)    MT(J,RShift,shift_fast) No
 No          Z              X              C              V               B       Mute     MouseBtn3    No          LT(3,Slash)        Dot            Comma          M              No
-No          LShift         MT(Language1,LGui) MO(4)      LT(1,Space)     LT(2,Language2)          No          LT(4,Grave)        No             No             LT(1,Enter)    Backspace
+No          LShift         MT(Language1,LGui,gui) MO(4)  LT(1,Space)     LT(2,Language2)          No          LT(4,Grave)        No             No             LT(1,Enter)    Backspace
 """
 encoders = [["PgDn", "PgUp"], ["AudioVolUp", "AudioVolDown"]]
 
@@ -148,12 +148,75 @@ encoders = [["PgDn", "PgUp"], ["AudioVolUp", "AudioVolDown"]]
 [behavior.one_shot]
 timeout = "3s"
 
+# Combo (Vial .vil から toml に移行: toml-first 運用 masatomix/task#1048 Phase 2)
 [behavior.combo]
 timeout = "50ms"
-combos = []
+
+[[behavior.combo.combos]]
+# J+K → Esc (task#738)
+actions = ["MT(J,RShift,shift_fast)", "MT(K,RCtrl)"]
+output = "Escape"
+
+[[behavior.combo.combos]]
+# D+F → Tab (task#749)
+actions = ["MT(D,LCtrl)", "MT(F,LShift,shift_fast)"]
+output = "Tab"
 
 [behavior.morse]
 enable_flow_tap = true
 hold_on_other_press = false
 hold_timeout = "250ms"
 gap_timeout = "250ms"
+
+# Per-key Tap/Hold プロフィール (masatomix/task#1048 Phase 2)
+# キーマップ側で MT(key, mod, <profile名>) の第3引数で参照する
+[behavior.morse.profiles.gui]
+# GUI Mod-Tap 誤爆防止: A / ; / Lang1 (task#736, #857)
+hold_timeout = "300ms"
+
+[behavior.morse.profiles.shift_fast]
+# Shift 判定高速化 + permissive hold: F / J (task#780, #744)
+hold_timeout = "170ms"
+permissive_hold = true
+
+# Tap Dance 定義 (Vial .vil から toml に移行: toml-first 運用 masatomix/task#1048 Phase 2)
+# キーマップの TD(n) は morses 配列の n 番目を参照する
+[[behavior.morse.morses]]
+# TD(0): タップ=( ダブルタップ=) (task#721)
+tap = "WM(9,LShift)"
+double_tap = "WM(0,LShift)"
+
+[[behavior.morse.morses]]
+# TD(1): タップ={ ダブルタップ=} (task#721)
+tap = "WM(LeftBracket,LShift)"
+double_tap = "WM(RightBracket,LShift)"
+
+[[behavior.morse.morses]]
+# TD(2): タップ=[ ダブルタップ=] (task#721)
+tap = "LeftBracket"
+double_tap = "RightBracket"
+
+[[behavior.morse.morses]]
+# TD(3): タップ=Macスクショ(Cmd+Shift+4) ダブルタップ=Winスクショ(Alt+PrtSc) (task#710)
+tap = "WM(4,LShift|LGui)"
+double_tap = "WM(PrintScreen,LAlt)"
+
+[[behavior.morse.morses]]
+# TD(4): タップ=Macスクショ(Cmd+Shift+5) ダブルタップ=Winスクショ(PrtSc) (task#710)
+tap = "WM(5,LShift|LGui)"
+double_tap = "PrintScreen"
+
+[[behavior.morse.morses]]
+# TD(5): タップ=' ダブルタップ=" (task#738)
+tap = "Quote"
+double_tap = "WM(Quote,LShift)"
+
+[[behavior.morse.morses]]
+# TD(6): タップ=! ダブルタップ=~ (task#937)
+tap = "WM(1,LShift)"
+double_tap = "WM(Grave,LShift)"
+
+[[behavior.morse.morses]]
+# TD(7): タップ=@ ダブルタップ=` (task#937)
+tap = "WM(2,LShift)"
+double_tap = "Grave"
