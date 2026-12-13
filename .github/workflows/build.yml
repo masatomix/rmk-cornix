@@ -5,34 +5,56 @@ on:
     paths:
       - "**"
 
-# 上流の再利用ワークフロー（rmk-rs/rmk の user_build.yml@main）は最新の rmkit を入れるため、
+# 上流の再利用ワークフロー（rmk-rs/rmk の user_build.yml@main）は最新の rmkit / rmk 0.9 系を使うため、
 # このリポジトリの keyboard.toml（rmk 0.8 系の書式）を読めない。
-# Cargo.lock で版を固定したこのリポジトリ自身をビルドする。
+# 同じ手順を、rmkit と rmk の版を 0.8 系に固定して自前で行う。
+env:
+  RUST_MIN_STACK: "67108864"
+  RUST_TOOLCHAIN: "1.96.0"
+  RMKIT_VERSION: "0.0.21"
+  RMK_VERSION: "0.8"
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: thumbv7em-none-eabihf
-          components: rust-src, llvm-tools
+      - uses: dtolnay/rust-toolchain@1.96.0
       - uses: cargo-bins/cargo-binstall@main
-      - name: Install build tools
+      - name: Install rmkit, flip-link and cargo-make
+        run: cargo binstall -y cargo-make flip-link "rmkit@${RMKIT_VERSION}"
+      - name: Install ARM build tools
         run: |
-          cargo binstall -y cargo-make flip-link cargo-binutils cargo-hex-to-uf2
           sudo apt-get update
           sudo apt-get install -y gcc-arm-none-eabi clang libclang-dev llvm
           # bindgen は clang でヘッダを探し libclang で読む。両方を同じ LLVM にそろえる
-          # （上流 rmk-rs/rmk の user_build.yml と同じ対処）
           llvm_bindir=$(/usr/bin/llvm-config --bindir)
           llvm_libdir=$(/usr/bin/llvm-config --libdir)
           echo "CLANG_PATH=$llvm_bindir/clang" >> "$GITHUB_ENV"
           echo "LIBCLANG_PATH=$llvm_libdir" >> "$GITHUB_ENV"
-      - name: Build
-        run: cargo make uf2
+      - name: Create firmware project
+        run: rmkit create --keyboard-toml-path keyboard.toml --vial-json-path vial.json --version "${RMK_VERSION}" --target-dir rmk
+      - name: Pin generated Rust toolchain
+        working-directory: ./rmk
+        run: |
+          if [ -f rust-toolchain.toml ]; then
+            sed -i "s/^channel = .*/channel = \"$RUST_TOOLCHAIN\"/" rust-toolchain.toml
+            rustup toolchain install
+          else
+            rustup toolchain install "$RUST_TOOLCHAIN"
+          fi
+      - name: Show resolved versions
+        working-directory: ./rmk
+        run: |
+          cargo generate-lockfile || true
+          grep -A1 -E '^name = "(rmk|rmk-config|rmk-macro)"$' Cargo.lock || true
+      - name: Build firmware
+        working-directory: ./rmk
+        run: |
+          cargo build --release
+          cargo make uf2 --release
       - uses: actions/upload-artifact@v4
         with:
           name: rmk-cornix-uf2
-          path: "*.uf2"
+          path: rmk/*.uf2
           if-no-files-found: error
