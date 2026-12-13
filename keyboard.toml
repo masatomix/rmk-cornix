@@ -90,10 +90,10 @@ matrix_map = """
 [[layer]]
 name = "base"
 keys = """
-No                       Q                        W                        E                        R                        T                                                  Y                        U                        I                        O                        P                        No
+No                       LT(5,Q,sys)              W                        E                        R                        T                                                  Y                        U                        I                        O                        LT(5,P,sys)              No
 No                       MT(A,LGui,gui)           MT(S,LAlt)               MT(D,LCtrl)              MT(F,LShift,shift_fast)  LT(3,G)                                            H                        MT(J,RShift,shift_fast)  MT(K,RCtrl)              MT(L,RAlt)               MT(Semicolon,RGui,gui)   No
 No                       Z                        X                        C                        V                        B                        Mute                      MouseBtn3                N                        M                        Comma                    Dot                      LT(3,Slash)              No
-No                       LShift                   MT(Language1,LGui,gui)   MO(4)                    LT(1,Space)              LT(2,Language2)                                    Backspace                LT(1,Enter)              No                       No                       LT(4,Grave)              No
+LShift                   MT(Tab,LAlt)             MT(Language1,LGui,gui)   MO(4)                    LT(1,Space)              LT(2,Language2)                                    Backspace                LT(1,Enter)              No                       No                       LT(4,Grave)              No
 """
 encoders = [["PgDn", "PgUp"], ["AudioVolUp", "AudioVolDown"]]
 
@@ -112,9 +112,9 @@ encoders = [["PgDn", "PgUp"], ["AudioVolUp", "AudioVolDown"]]
 [[layer]]
 name = "fkeys"
 keys = """
-User0                    F11                      F12                      _                        _                        _                                                  _                        TD(3)                    TD(4)                    _                        _                        _
-User1                    F1                       F2                       F3                       F4                       F5                                                 F6                       F7                       F8                       F9                       F10                      _
-User2                    _                        _                        _                        _                        _                        Mute                      MouseBtn3                _                        _                        _                        _                        _                        _
+_                        F11                      F12                      _                        _                        _                                                  _                        TD(3)                    TD(4)                    _                        _                        _
+_                        F1                       F2                       F3                       F4                       F5                                                 F6                       F7                       F8                       F9                       F10                      _
+_                        _                        _                        _                        _                        _                        Mute                      MouseBtn3                _                        _                        _                        _                        _                        _
 _                        _                        _                        _                        _                        _                                                  _                        _                        _                        _                        _                        _
 """
 encoders = [["PgDn", "PgUp"], ["AudioVolUp", "AudioVolDown"]]
@@ -141,6 +141,18 @@ _                        _                        _                        _    
 """
 encoders = [["PgDn", "PgUp"], ["AudioVolUp", "AudioVolDown"]]
 
+# L5: SYS（Q か P の長押し。Keyball39 dash の SYS 層に合わせる。masatomix/task#1048）
+# 右手中段 H J K L ; = BT 0〜4、N = USB/BLE 切替、M = 選択中の BT のボンド削除、右親指 ` の位置 = ブートローダ
+[[layer]]
+name = "sys"
+keys = """
+_                        _                        _                        _                        _                        _                                                  _                        _                        _                        _                        _                        _
+_                        _                        _                        _                        _                        _                                                  User0                    User1                    User2                    User3                    User4                    _
+_                        _                        _                        _                        _                        _                        Mute                      MouseBtn3                User8                    User7                    _                        _                        _                        _
+_                        _                        _                        _                        _                        _                                                  _                        _                        _                        _                        Bootloader               _
+"""
+encoders = [["PgDn", "PgUp"], ["AudioVolUp", "AudioVolDown"]]
+
 # Fork (Mod-Morph 相当) は全廃 (masatomix/task#1048):
 # - Shift+Backspace→Delete は task#809 で撤廃（Shift+矢印選択→BS削除のワークフロー優先）
 # - Shift+Lang2→Lang1 は task#773 で廃止（LNG1 独立キー化）
@@ -162,6 +174,11 @@ output = "Escape"
 actions = ["MT(D,LCtrl)", "MT(F,LShift,shift_fast)"]
 output = "Tab"
 
+[[behavior.combo.combos]]
+# F+/ → ? (Keyball39 dash #115 に合わせる。masatomix/task#1048)
+actions = ["MT(F,LShift,shift_fast)", "LT(3,Slash)"]
+output = "WM(Slash,LShift)"
+
 [behavior.morse]
 enable_flow_tap = true
 hold_on_other_press = false
@@ -173,6 +190,10 @@ gap_timeout = "250ms"
 [behavior.morse.profiles.gui]
 # GUI Mod-Tap 誤爆防止: A / ; / Lang1 (task#736, #857)
 hold_timeout = "300ms"
+
+[behavior.morse.profiles.sys]
+# Q / P の LT(SYS): 打鍵中に SYS 層へ入らないよう長め（Keyball39 dash #113 と同じ 400ms）
+hold_timeout = "400ms"
 
 [behavior.morse.profiles.shift_fast]
 # Shift 判定高速化 + permissive hold: F / J (task#780, #744)

@@ -17,8 +17,19 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # normal = ふだん使う版。clear-layout = 実機に保存されたレイアウトを keyboard.toml の内容に戻す版
+        # （1 回書き込んで起動したら、normal を書き込み直す）
+        variant: [normal, clear-layout]
     steps:
       - uses: actions/checkout@v4
+      - name: Enable clear_layout (clear-layout variant only)
+        if: ${{ matrix.variant == 'clear-layout' }}
+        run: |
+          sed -i 's/^clear_layout = false/clear_layout = true/' keyboard.toml
+          grep -n '^clear_layout = true' keyboard.toml
       - uses: dtolnay/rust-toolchain@1.96.0
       - uses: cargo-bins/cargo-binstall@main
       - name: Install rmkit, flip-link and cargo-make
@@ -55,6 +66,6 @@ jobs:
           cargo make uf2 --release
       - uses: actions/upload-artifact@v4
         with:
-          name: rmk-cornix-uf2
+          name: rmk-cornix-uf2-${{ matrix.variant }}
           path: rmk/*.uf2
           if-no-files-found: error
