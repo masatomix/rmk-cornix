@@ -22,7 +22,13 @@ jobs:
         run: |
           cargo binstall -y cargo-make flip-link cargo-binutils cargo-hex-to-uf2
           sudo apt-get update
-          sudo apt-get install -y gcc-arm-none-eabi
+          sudo apt-get install -y gcc-arm-none-eabi clang libclang-dev llvm
+          # bindgen は clang でヘッダを探し libclang で読む。両方を同じ LLVM にそろえる
+          # （上流 rmk-rs/rmk の user_build.yml と同じ対処）
+          llvm_bindir=$(/usr/bin/llvm-config --bindir)
+          llvm_libdir=$(/usr/bin/llvm-config --libdir)
+          echo "CLANG_PATH=$llvm_bindir/clang" >> "$GITHUB_ENV"
+          echo "LIBCLANG_PATH=$llvm_libdir" >> "$GITHUB_ENV"
       - name: Build
         run: cargo make uf2
       - uses: actions/upload-artifact@v4
