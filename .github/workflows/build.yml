@@ -5,9 +5,28 @@ on:
     paths:
       - "**"
 
+# 上流の再利用ワークフロー（rmk-rs/rmk の user_build.yml@main）は最新の rmkit を入れるため、
+# このリポジトリの keyboard.toml（rmk 0.8 系の書式）を読めない。
+# Cargo.lock で版を固定したこのリポジトリ自身をビルドする。
 jobs:
   build:
-    uses: rmk-rs/rmk/.github/workflows/user_build.yml@main
-    with:
-      keyboard_toml_path: "keyboard.toml"
-      vial_json_path: "vial.json"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: thumbv7em-none-eabihf
+          components: rust-src, llvm-tools
+      - uses: cargo-bins/cargo-binstall@main
+      - name: Install build tools
+        run: |
+          cargo binstall -y cargo-make flip-link cargo-binutils cargo-hex-to-uf2
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-none-eabi
+      - name: Build
+        run: cargo make uf2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rmk-cornix-uf2
+          path: "*.uf2"
+          if-no-files-found: error
